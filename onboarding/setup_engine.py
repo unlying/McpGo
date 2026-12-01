@@ -132,10 +132,10 @@ class SetupEngine:
         import platform
         version = platform.mac_ver()[0]
         supported_os = sys.platform == "darwin" and bool(version) and int(version.split(".")[0]) >= 14
-        supported_arch = platform.machine().lower() == "arm64"
+        supported_arch = platform.machine().lower() in {"arm64", "aarch64", "x86_64", "amd64"}
         for name, valid, detail in [
             ("macos", supported_os, "macOS 14+"),
-            ("architecture", supported_arch, "Apple Silicon arm64"),
+            ("architecture", supported_arch, "Intel x86_64 or Apple Silicon arm64"),
             ("platform", sys.platform == "darwin", "macOS 14+ (Windows adapter запланирован)"),
             ("node", bool(shutil.which("node")), "Node.js"),
             ("npm", bool(shutil.which("npm")), "npm для Playwright MCP"),

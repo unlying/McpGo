@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated arm64 macOS McpGo DMG from the working source tree.
+"""Build an isolated native-architecture macOS McpGo DMG from the working source tree.
 
 Safety:
 - Does not modify the developer's checked-in McpGo.app or LaunchAgents.
@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import plistlib
 import shutil
@@ -31,19 +32,30 @@ BUILD = RELEASE / "build"
 DIST = RELEASE / "dist"
 
 NODE_VERSION = "20.20.2"
-NODE_BASENAME = f"node-v{NODE_VERSION}-darwin-arm64.tar.gz"
-NODE_URL = f"https://nodejs.org/dist/v{NODE_VERSION}/{NODE_BASENAME}"
 NODE_SUMS_URL = f"https://nodejs.org/dist/v{NODE_VERSION}/SHASUMS256.txt"
 
 PY_TAG = "20261026"
-PY_FILENAME = "cpython-3.12.16+20261026-aarch64-apple-darwin-install_only_stripped.tar.gz"
 PY_API = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/tags/" + PY_TAG
 
-TUNNEL_RELEASE = json.loads((PROJECT / "tools/tunnel_client_release.json").read_text())
+TUNNEL_RELEASE = json.loads((PROJECT / "tools/tunnel_client_release.json").read_text(encoding="utf-8"))
 TUNNEL_VERSION = TUNNEL_RELEASE["version"]
-TUNNEL_BASENAME = f"tunnel-client-{TUNNEL_VERSION}-darwin-arm64.zip"
-TUNNEL_URL = f"https://persistent.oaistatic.com/tunnel-client/{TUNNEL_VERSION}/{TUNNEL_BASENAME}"
-TUNNEL_SHA = TUNNEL_RELEASE["macos_arm64_sha256"]
+TUNNEL_RELEASE_URL = f"https://github.com/openai/tunnel-client/releases/download/{TUNNEL_VERSION}"
+
+ARCHITECTURES = {
+    "arm64": {"node": "arm64", "python": "aarch64", "tunnel": "arm64",
+              "swift": "arm64", "tunnel_sha": "macos_arm64_sha256"},
+    "x86_64": {"node": "x64", "python": "x86_64", "tunnel": "amd64",
+               "swift": "x86_64", "tunnel_sha": "macos_amd64_sha256"},
+}
+
+
+def normalize_architecture(value: str) -> str:
+    value = value.strip().lower()
+    aliases = {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}
+    value = aliases.get(value, value)
+    if value not in ARCHITECTURES:
+        raise RuntimeError(f"Unsupported macOS architecture: {value}")
+    return value
 
 NATIVE = [
     "main.swift", "Messaging.swift", "TunnelSettings.swift", "TunnelHelp.swift",
@@ -124,23 +136,33 @@ def fetch_text(url: str) -> str:
         return result.stdout
 
 
-def official_archives() -> tuple[Path, Path, Path]:
+def official_archives(arch: str) -> tuple[Path, Path, Path]:
+    config = ARCHITECTURES[normalize_architecture(arch)]
+    node_basename = f"node-v{NODE_VERSION}-darwin-{config['node']}.tar.gz"
+    node_url = f"https://nodejs.org/dist/v{NODE_VERSION}/{node_basename}"
     sums = fetch_text(NODE_SUMS_URL)
     entries = [line.split() for line in sums.splitlines()]
-    node_sha = next(items[0] for items in entries if len(items) == 2 and items[1] == NODE_BASENAME)
-    node = CACHE / NODE_BASENAME
-    download(NODE_URL, node, node_sha)
+    node_sha = next(items[0] for items in entries if len(items) == 2 and items[1] == node_basename)
+    node = CACHE / node_basename
+    download(node_url, node, node_sha)
 
+    py_filename = (f"cpython-3.12.16+{PY_TAG}-{config['python']}-apple-"
+                   "darwin-install_only_stripped.tar.gz")
     release = json.loads(fetch_text(PY_API))
-    py_asset = next(a for a in release["assets"] if a["name"] == PY_FILENAME)
+    py_asset = next(a for a in release["assets"] if a["name"] == py_filename)
     checksum = py_asset.get("digest") or ""
     if not checksum.startswith("sha256:"):
         raise RuntimeError("Python release asset missing authenticated SHA-256 digest")
-    python = CACHE / PY_FILENAME
+    python = CACHE / py_filename
     download(py_asset["browser_download_url"], python, checksum.split(":", 1)[1])
 
-    tunnel = CACHE / TUNNEL_BASENAME
-    download(TUNNEL_URL, tunnel, TUNNEL_SHA)
+    tunnel_basename = f"tunnel-client-{TUNNEL_VERSION}-darwin-{config['tunnel']}.zip"
+    tunnel_url = f"{TUNNEL_RELEASE_URL}/{tunnel_basename}"
+    tunnel_sha = TUNNEL_RELEASE.get(config["tunnel_sha"])
+    if not isinstance(tunnel_sha, str) or len(tunnel_sha) != 64:
+        raise RuntimeError(f"Missing pinned tunnel-client SHA-256 for {arch}")
+    tunnel = CACHE / tunnel_basename
+    download(tunnel_url, tunnel, tunnel_sha)
     return node, python, tunnel
 
 
@@ -176,12 +198,13 @@ def copy_sources(target: Path) -> None:
             raise RuntimeError("Unexpected environment file included")
 
 
-def unpack_binaries(node: Path, python: Path, tunnel: Path, dest: Path) -> None:
+def unpack_binaries(node: Path, python: Path, tunnel: Path, dest: Path, arch: str) -> None:
     vendor = dest / "vendor"
     (vendor / "node").mkdir(parents=True)
+    config = ARCHITECTURES[normalize_architecture(arch)]
     with tarfile.open(node) as archive:
         members = archive.getmembers()
-        prefix = f"node-v{NODE_VERSION}-darwin-arm64/"
+        prefix = f"node-v{NODE_VERSION}-darwin-{config['node']}/"
         for member in members:
             if member.name.rstrip("/") == prefix.rstrip("/"):
                 continue
@@ -221,8 +244,8 @@ def unpack_binaries(node: Path, python: Path, tunnel: Path, dest: Path) -> None:
             path.write_bytes(archive.read(files[name]))
             path.chmod(0o755)
         for item in ("cloudflared-manifest.json", "LICENSE", "NOTICE",
-                     f"tunnel-client-{TUNNEL_VERSION}-darwin-arm64-licenses.txt",
-                     f"tunnel-client-{TUNNEL_VERSION}-darwin-arm64.spdx.json"):
+                     f"tunnel-client-{TUNNEL_VERSION}-darwin-{config['tunnel']}-licenses.txt",
+                     f"tunnel-client-{TUNNEL_VERSION}-darwin-{config['tunnel']}.spdx.json"):
             if item in files:
                 (vendor / "tunnel" / item).write_bytes(archive.read(files[item]))
 
@@ -235,7 +258,7 @@ def unpack_binaries(node: Path, python: Path, tunnel: Path, dest: Path) -> None:
         raise RuntimeError("Python archive missing python3")
 
 
-def stage_app(runtime: Path, destination: Path, version: str = "2.0.0") -> None:
+def stage_app(runtime: Path, destination: Path, version: str = "2.0.0", arch: str = "arm64") -> None:
     # Build the application bundle entirely from tracked source assets.
     # Never copy the developer's locally installed/signed McpGo.app: its
     # signature, embedded resources or private state may be machine-specific.
@@ -288,9 +311,10 @@ def stage_app(runtime: Path, destination: Path, version: str = "2.0.0") -> None:
     shutil.move(str(runtime), str(resources / "RuntimeSeed"))
 
     exe = destination / "Contents/MacOS/MCPHub"
+    config = ARCHITECTURES[normalize_architecture(arch)]
     swift = ["xcrun", "swiftc", "-parse-as-library", "-sdk",
              subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip(),
-             "-target", "arm64-apple-macosx14.0", "-O", "-o", str(exe)]
+             "-target", f"{config['swift']}-apple-macosx14.0", "-O", "-o", str(exe)]
     swift += [str(PROJECT / "native" / p) for p in NATIVE]
     command(swift, timeout=360)
 
@@ -302,6 +326,28 @@ def stage_app(runtime: Path, destination: Path, version: str = "2.0.0") -> None:
     data["CFBundleVersion"] = "".join(ch for ch in version if ch.isdigit())
     with (destination / "Contents/Info.plist").open("wb") as stream:
         plistlib.dump(data, stream)
+
+
+def verify_architecture(app: Path, arch: str) -> None:
+    """Fail the package if any embedded Mach-O lacks the requested CPU slice."""
+    expected = normalize_architecture(arch)
+    candidates = [app / "Contents/MacOS/MCPHub"]
+    candidates.extend((app / "Contents/Resources/RuntimeSeed").rglob("*"))
+    checked = 0
+    for path in candidates:
+        if path.is_symlink() or not path.is_file():
+            continue
+        result = subprocess.run(["/usr/bin/file", "-b", str(path)],
+                                capture_output=True, text=True, check=True)
+        if "Mach-O" not in result.stdout:
+            continue
+        slices = subprocess.check_output(["/usr/bin/lipo", "-archs", str(path)], text=True).split()
+        if expected not in slices:
+            raise RuntimeError(f"Wrong architecture in {path}: {slices}; expected {expected}")
+        checked += 1
+    if checked < 4:
+        raise RuntimeError(f"Architecture audit found only {checked} Mach-O files; refusing to package")
+    print(f"Architecture audit: {checked} Mach-O files contain {expected}", flush=True)
 
 
 def sign_local(app: Path, identity: str | None) -> None:
@@ -338,13 +384,14 @@ def sign_local(app: Path, identity: str | None) -> None:
 
 
 def make_dmg(app: Path, version: str, identity: str | None,
-             notary_profile: str | None = None) -> Path:
+             notary_profile: str | None = None, arch: str = "arm64") -> Path:
     DIST.mkdir(parents=True, exist_ok=True)
     # Keep a previous validated final DMG untouched until Apple's replacement
     # has passed notarization, stapling and Gatekeeper verification.
     suffix = ("-PENDING-NOTARIZATION" if notary_profile else
               "-SIGNED-NOT-NOTARIZED" if identity else "-UNSIGNED-TEST-ONLY")
-    outfile = DIST / f"McpGo-{version}-macos-arm64{suffix}.dmg"
+    arch = normalize_architecture(arch)
+    outfile = DIST / f"McpGo-{version}-macos-{arch}{suffix}.dmg"
     if outfile.exists():
         outfile.unlink()
     with tempfile.TemporaryDirectory(prefix="mcpgo-dmg-") as temp:
@@ -366,6 +413,8 @@ def make_dmg(app: Path, version: str, identity: str | None,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", default="2.0.0", help="App version (for example 2.0.1)")
+    parser.add_argument("--arch", choices=sorted(ARCHITECTURES),
+                        help="Target architecture (defaults to this Mac's native architecture)")
     parser.add_argument("--developer-id", help="Valid Developer ID Application identity")
     parser.add_argument("--notary-profile", help="Existing notarytool Keychain profile for Apple")
     args = parser.parse_args()
@@ -377,7 +426,11 @@ def main() -> None:
         raise SystemExit("Apple notarization requires a Developer ID Application signature")
     if not args.version or any(c not in "0123456789." for c in args.version):
         raise SystemExit("Invalid version")
-    NODE, PYTHON, TUNNEL = official_archives()
+    host_arch = normalize_architecture(platform.machine())
+    arch = normalize_architecture(args.arch or host_arch)
+    if arch != host_arch:
+        raise SystemExit("Cross-architecture packaging is disabled: npm installs native dependencies for the build Mac. Run this builder on a Mac with the target CPU.")
+    NODE, PYTHON, TUNNEL = official_archives(arch)
     if BUILD.exists():
         # Only clean this build directory, not user's installed app, caches or state.
         shutil.rmtree(BUILD)
@@ -385,15 +438,16 @@ def main() -> None:
     runtime = BUILD / "RuntimeSeed"
     runtime.mkdir()
     copy_sources(runtime)
-    unpack_binaries(NODE, PYTHON, TUNNEL, runtime)
+    unpack_binaries(NODE, PYTHON, TUNNEL, runtime, arch)
     (runtime / "release-manifest.json").write_text(
-        json.dumps({"version": args.version, "platform": "macos-arm64",
+        json.dumps({"version": args.version, "platform": f"macos-{arch}",
                     "bundled": ["node", "python", "tunnel-client", "playwright"]},
                    indent=2) + "\n")
     app = BUILD / "McpGo.app"
-    stage_app(runtime, app, args.version)
+    stage_app(runtime, app, args.version, arch)
+    verify_architecture(app, arch)
     sign_local(app, args.developer_id)
-    dmg = make_dmg(app, args.version, args.developer_id, args.notary_profile)
+    dmg = make_dmg(app, args.version, args.developer_id, args.notary_profile, arch)
     if args.notary_profile:
         # A zero exit code alone doesn't guarantee that the submission was
         # Accepted. Check Apple's explicit decision before shipping.
@@ -410,7 +464,7 @@ def main() -> None:
         command(["spctl", "-a", "-t", "open",
                  "--context", "context:primary-signature", str(dmg)])
         # Preserve the last good public artifact until every check succeeds.
-        final = DIST / f"McpGo-{args.version}-macos-arm64.dmg"
+        final = DIST / f"McpGo-{args.version}-macos-{arch}.dmg"
         dmg.replace(final)
         dmg = final
     print("DMG:", dmg)

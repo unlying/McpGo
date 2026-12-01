@@ -15,7 +15,7 @@ spec.loader.exec_module(module)
 def make_release(target: Path, version: str, source: str = "old"):
     target.mkdir(parents=True, exist_ok=True)
     (target / "release-manifest.json").write_text(
-        json.dumps({"version": version, "platform": "macos-arm64"}))
+        json.dumps({"version": version, "platform": "macos-arm64" if module.platform.machine().lower() in {"arm64", "aarch64"} else "macos-x86_64"}))
     for name in module.REQUIRED:
         file = target / name
         file.parent.mkdir(parents=True, exist_ok=True)

@@ -1,12 +1,12 @@
 # McpGo — macOS SwiftUI build
 
-The checked-in **McpGo.app** is a local ad-hoc-signed arm64 build, not an
+The checked-in **McpGo.app** is a local ad-hoc-signed build for the developer Mac architecture, not an
 Apple Developer ID notarized release. Source is in `native/*.swift`.
 
 ```bash
 cd native
 xcrun swiftc -parse-as-library -sdk "$(xcrun --show-sdk-path)" \
-  -target arm64-apple-macosx14.0 -O -o MCPHub \
+  -target $(uname -m)-apple-macosx14.0 -O -o MCPHub \
   main.swift Messaging.swift TunnelSettings.swift TunnelHelp.swift \
   InteractiveButtonStyle.swift SkillsView.swift ScheduledMessages.swift OnboardingView.swift
 cd ..

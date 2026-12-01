@@ -13,7 +13,7 @@ Restricted runtime key сохраняется в Keychain, администра�
 
 ## Поддерживаемая среда
 
-- **macOS 14+ на Apple Silicon:** готовый подписанный DMG доступен в [GitHub Releases](https://github.com/mcpgo1/McpGo/releases). Для установки не нужны Xcode, Git, Node.js или Python: runtime уже включён в дистрибутив.
+- **macOS 14+ на Apple Silicon или Intel:** DMG собирается под нативную архитектуру Mac. На Intel используйте `python3 scripts/build_release_dmg.py --arch x86_64`, на Apple Silicon — `python3 scripts/build_release_dmg.py --arch arm64`. Для установки готового DMG не нужны Xcode, Git, Node.js или Python: runtime уже включён в дистрибутив.
 - **Windows 11 x64:** отдельный [неподписанный preview](https://github.com/mcpgo1/McpGo/releases/tag/v2.1.0-preview.2). Устанавливайте из официального GitHub Release, учитывайте предупреждения SmartScreen; не обходите политики безопасности.
 - **Браузер (необязательно):** Chrome/Edge с официальным **Playwright Extension 0.5.0+**. CDP/remote debugging и отдельный браузерный профиль не требуются.
 - Для удалённого управления нужны доступный пользователю ChatGPT с поддержкой custom MCP и **два Secure MCP Tunnels** OpenAI.

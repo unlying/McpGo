@@ -4,7 +4,7 @@
 
 ## Требования
 
-macOS 14+, arm64 для нативной сборки, Xcode/macOS SDK, Node.js для сервисов, Python 3 для обмена агентами, личный Google Chrome, Playwright MCP и OpenAI tunnel-client. LaunchAgents выполняются в `gui/$(id -u)` обычного пользователя, а не системного root-контекста.
+macOS 14+, arm64 или x86_64 для нативной сборки, Xcode/macOS SDK, Node.js для сервисов, Python 3 для обмена агентами, личный Google Chrome, Playwright MCP и OpenAI tunnel-client. LaunchAgents выполняются в `gui/$(id -u)` обычного пользователя, а не системного root-контекста.
 
 ## Папки
 

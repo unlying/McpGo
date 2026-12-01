@@ -50,7 +50,7 @@ bash -n playwright/start.sh playwright/start-tunnel.sh playwright/configure-tunn
 ```bash
 cd native
 xcrun swiftc -parse-as-library -sdk "$(xcrun --show-sdk-path)" \
-  -target arm64-apple-macosx14.0 -O -o MCPHub \
+  -target $(uname -m)-apple-macosx14.0 -O -o MCPHub \
   main.swift Messaging.swift TunnelSettings.swift TunnelHelp.swift \
   InteractiveButtonStyle.swift SkillsView.swift ScheduledMessages.swift
 ```

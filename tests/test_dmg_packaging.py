@@ -22,6 +22,15 @@ def load_script(name: str, path: Path):
 
 
 class DmgPackagingTests(unittest.TestCase):
+    def test_architecture_profiles_cover_intel_and_apple_silicon(self):
+        builder = load_script("build_release_arch_profiles", ROOT / "scripts/build_release_dmg.py")
+        self.assertEqual(builder.normalize_architecture("amd64"), "x86_64")
+        self.assertEqual(builder.normalize_architecture("aarch64"), "arm64")
+        self.assertEqual(builder.ARCHITECTURES["x86_64"]["node"], "x64")
+        self.assertEqual(builder.ARCHITECTURES["x86_64"]["python"], "x86_64")
+        self.assertEqual(builder.ARCHITECTURES["x86_64"]["tunnel"], "amd64")
+        self.assertEqual(builder.ARCHITECTURES["arm64"]["node"], "arm64")
+
     def test_source_allowlist_excludes_private_state(self):
         builder = load_script("build_release_dmg", ROOT / "scripts/build_release_dmg.py")
         self.assertNotIn("release", builder.SOURCES)
@@ -119,7 +128,7 @@ class DmgPackagingTests(unittest.TestCase):
         if not seed.is_dir():
             self.skipTest("Release bundle has not been built on this machine")
         manifest = json.loads((seed / "release-manifest.json").read_text())
-        self.assertEqual(manifest["platform"], "macos-arm64")
+        self.assertIn(manifest["platform"], {"macos-arm64", "macos-x86_64"})
         self.assertEqual(set(manifest["bundled"]),
                          {"node", "python", "tunnel-client", "playwright"})
         for file in ("vendor/node/bin/node", "vendor/node/bin/npm",

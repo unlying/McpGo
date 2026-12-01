@@ -47,8 +47,9 @@ fi
 echo "[dev] Compiling SwiftUI in debug mode (no Xcode project needed)..."
 TEMP_EXE="$DEV_DIR/MCPHub.compile"
 trap 'rm -f "$TEMP_EXE"' EXIT
+HOST_ARCH="$(uname -m)"
 xcrun swiftc -parse-as-library \
-  -sdk "$SDK" -target arm64-apple-macosx14.0 -Onone \
+  -sdk "$SDK" -target "${HOST_ARCH}-apple-macosx14.0" -Onone \
   -o "$TEMP_EXE" \
   "$ROOT/native/main.swift" \
   "$ROOT/native/Messaging.swift" \

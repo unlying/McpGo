@@ -5,7 +5,7 @@
 ## Пользовательский сценарий
 
 1. Открыть McpGo.app или «Запустить McpGo.command». Лаунчер открывает интерфейс; ничего не ставит без согласия.
-2. «Первое подключение» → системный preflight: macOS 14+, arm64, Node/npm, Python, tunnel-client, Playwright. Кнопка установки зависимостей выполняет npm ci только после подтверждения.
+2. «Первое подключение» → системный preflight: macOS 14+, arm64 или x86_64, Node/npm, Python, tunnel-client, Playwright. Кнопка установки зависимостей выполняет npm ci только после подтверждения.
 3. Ввести Platform Organization ID и при необходимости ChatGPT Workspace ID. Для создания нужны Tunnels Read + Manage. Для runtime нужны Tunnels Read + Use.
 4. Создать два туннеля автоматически либо импортировать два существующих Tunnel ID. Поиск и создание выполняются только в явном scope.
 5. Ввести restricted runtime API key. SwiftUI сохраняет его в macOS Keychain, не в исходниках или YAML.

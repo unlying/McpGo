@@ -9,12 +9,12 @@
 ```bash
 cd <INSTALL_ROOT>/native
 xcrun swiftc -parse-as-library -sdk "$(xcrun --show-sdk-path)" \
-  -target arm64-apple-macosx14.0 -O -o MCPHub \
+  -target $(uname -m)-apple-macosx14.0 -O -o MCPHub \
   main.swift Messaging.swift TunnelSettings.swift TunnelHelp.swift \
   InteractiveButtonStyle.swift SkillsView.swift ScheduledMessages.swift
 ```
 
-Исполняемый файл скомпилирован под Apple Silicon macOS 14+, требует совместимый SDK. Скрипт сборки должен сначала компилировать исходники, затем копировать `native/MCPHub` в `McpGo.app/Contents/MacOS/MCPHub`, синхронизировать 4 навыка в `Contents/Resources/skills`, подписать bundle, после проверить подпись. Подписанные ресурсы нельзя менять после codesign.
+Исполняемый файл компилируется под нативную архитектуру Mac (Intel x86_64 или Apple Silicon arm64), macOS 14+, требует совместимый SDK. Скрипт сборки должен сначала компилировать исходники, затем копировать `native/MCPHub` в `McpGo.app/Contents/MacOS/MCPHub`, синхронизировать 4 навыка в `Contents/Resources/skills`, подписать bundle, после проверить подпись. Подписанные ресурсы нельзя менять после codesign.
 
 ```bash
 codesign --force --deep --sign - "<INSTALL_ROOT>/McpGo.app"

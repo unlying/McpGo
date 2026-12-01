@@ -7,7 +7,7 @@
 [**Скачать приложение**](https://github.com/mcpgo1/McpGo/releases) · [**Установка**](#установка-для-обычного-пользователя) · [**Первое подключение**](#первое-подключение-к-chatgpt) · [**Telegram**](https://t.me/+b-9uv2kRF75jNDFi)
 
 ![macOS](https://img.shields.io/badge/macOS-14%2B-162233?logo=apple&logoColor=white)
-![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1%2B-162233)
+![macOS](https://img.shields.io/badge/macOS-Intel%20%7C%20Apple%20Silicon-162233)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen)](LICENSE)
 ![Status](https://img.shields.io/badge/Status-early%20release-efb96b)
 
@@ -29,7 +29,8 @@ McpGo **не заменяет ChatGPT** и не предоставляет до�
 
 | Требование | Зачем |
 |---|---|
-| **Mac с Apple Silicon (M1+), macOS 14+** | Поддерживаемая стабильная платформа; Intel Mac не поддерживается |
+| **Mac с Apple Silicon (M1+), macOS 14+** | Стабильная опубликованная платформа |
+| **Mac с Intel x86_64, macOS 14+** | Экспериментальная локальная сборка; требуется E2E-проверка на физическом Intel Mac |
 | **Windows 11 x64** | [Windows preview](windows/README.md): исходники и тестовая сборка, пока без подписанного релиза |
 | **ChatGPT с пользовательскими MCP-подключениями** | Вызов инструментов из чата; доступность зависит от аккаунта и workspace |
 | **Разрешения на Secure MCP Tunnels в OpenAI Platform** | Создание и подключение туннелей |
@@ -44,7 +45,7 @@ McpGo **не заменяет ChatGPT** и не предоставляет до�
 
 | Цель | Где искать | Что получишь |
 |---|---|---|
-| **Установить на Mac** | [GitHub Releases](https://github.com/mcpgo1/McpGo/releases) → последняя версия → **Assets** | Файл вида `McpGo-2.1.0-macos-arm64.dmg` |
+| **Установить на Mac** | [GitHub Releases](https://github.com/mcpgo1/McpGo/releases) → последняя версия → **Assets** | Стабильный релиз arm64; Intel DMG пока собирается локально из исходников |
 | **Установить на Windows 11 x64** | [GitHub Releases — Windows preview](https://github.com/mcpgo1/McpGo/releases/tag/v2.1.0-preview.2) | Неподписанный `.exe`, возможны предупреждения SmartScreen |
 | **Посмотреть исходники** | **Code → Download ZIP** на странице репозитория | Исходный код, **не готовое приложение** |
 | **Узнать, как настроить** | [Первый запуск](docs/GETTING_STARTED.md) | Шаги настройки и проверки |
@@ -58,7 +59,7 @@ McpGo **не заменяет ChatGPT** и не предоставляет до�
 **Git, Xcode, Node.js, Python и терминал не нужны для обычной установки** — необходимые компоненты входят в релизный DMG.
 
 1. Открой [GitHub Releases](https://github.com/mcpgo1/McpGo/releases), выбери последнюю опубликованную версию и раскрой **Assets**.
-2. Скачай **`.dmg` для macOS arm64**. Не скачивай `Source code (zip)`: это только код.
+2. Для Apple Silicon скачай опубликованный DMG `macos-arm64`. Для Intel сначала собери локальный DMG командой из раздела для разработчиков. Не скачивай `Source code (zip)`: это только код.
 3. Открой DMG и перетащи **McpGo.app** в **«Программы» / Applications**.
 4. Запусти McpGo из «Программы» и подтверди обычный системный запрос macOS при первом запуске, если он появится.
 5. Перейди в раздел **«Первое подключение»** и выполняй шаги мастера по порядку.

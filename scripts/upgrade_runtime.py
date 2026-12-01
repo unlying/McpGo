@@ -11,6 +11,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import platform
 import plistlib
 from pathlib import Path
 import re
@@ -41,8 +42,12 @@ def manifest(path: Path) -> tuple[int, ...]:
         raise RuntimeError("Missing or unsafe release manifest")
     value = json.loads(file.read_text(encoding="utf-8"))
     version = value.get("version")
-    if value.get("platform") != "macos-arm64" or not isinstance(version, str) or not VERSION.fullmatch(version):
-        raise RuntimeError("Invalid macOS runtime manifest")
+    machine = platform.machine().lower()
+    expected = "macos-arm64" if machine in {"arm64", "aarch64"} else (
+        "macos-x86_64" if machine in {"x86_64", "amd64"} else None
+    )
+    if expected is None or value.get("platform") != expected or not isinstance(version, str) or not VERSION.fullmatch(version):
+        raise RuntimeError("Invalid or architecture-mismatched macOS runtime manifest")
     return tuple(int(n) for n in version.split("."))
 
 

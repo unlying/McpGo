@@ -543,7 +543,7 @@ struct OnboardingView: View {
             } else {
                 VStack(alignment:.leading,spacing:2) {
                     preflightSummaryRow("Mac поддерживается",
-                        detail:"macOS 14+ и Apple Silicon",
+                        detail:"macOS 14+ · Intel и Apple Silicon",
                         checks:["macos","architecture","platform"])
                     Divider().overlay(Palette.stroke)
                     preflightSummaryRow("Компоненты McpGo готовы",
