@@ -30,6 +30,12 @@ class DmgPackagingTests(unittest.TestCase):
         self.assertEqual(builder.ARCHITECTURES["x86_64"]["python"], "x86_64")
         self.assertEqual(builder.ARCHITECTURES["x86_64"]["tunnel"], "amd64")
         self.assertEqual(builder.ARCHITECTURES["arm64"]["node"], "arm64")
+        self.assertEqual(builder.ARCHITECTURES["x86_64"]["node_version"], "22.20.0")
+        self.assertEqual(builder.ARCHITECTURES["arm64"]["node_version"], "20.20.2")
+        self.assertEqual(builder.NODE_JIT_ENTITLEMENTS, {
+            "com.apple.security.cs.allow-jit": True,
+            "com.apple.security.cs.allow-unsigned-executable-memory": True,
+        })
 
     def test_source_allowlist_excludes_private_state(self):
         builder = load_script("build_release_dmg", ROOT / "scripts/build_release_dmg.py")

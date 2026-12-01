@@ -1,5 +1,6 @@
 """Live-mode switch is guarded by a real trial, with safe rollback."""
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -107,6 +108,9 @@ class BrowserExtensionSetupTests(unittest.TestCase):
         self.assertIn("--extension", popen.call_args.args[0])
         self.assertNotIn(self.token, popen.call_args.args[0])
         self.assertEqual(popen.call_args.kwargs["env"]["PLAYWRIGHT_MCP_EXTENSION_TOKEN"], self.token)
+        socket_path = pathlib.Path(popen.call_args.kwargs["env"]["PWTEST_SOCKETS_DIR"])
+        self.assertEqual(socket_path, pathlib.Path(f"/tmp/mcpgo-pw-{os.getuid()}"))
+        self.assertLess(len(str(socket_path)), 40)
         self.assertTrue(any(args[0] == "/bin/launchctl" for args in commands))
 
 

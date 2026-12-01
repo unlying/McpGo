@@ -636,7 +636,12 @@ class SetupEngine:
         # Force the 2025-era initialize handshake for its browser-tabs probe.
         env["PLAYWRIGHT_MCP_PRIVATE_BACKEND"] = "1"
         env["TMPDIR"] = str(self.root / "playwright/.cache/tmp") + "/"
-        env["PWTEST_SOCKETS_DIR"] = str(self.root / "playwright/.s")
+        socket_dir = Path("/tmp") / f"mcpgo-pw-{os.getuid()}"
+        socket_dir.mkdir(mode=0o700, exist_ok=True)
+        if socket_dir.is_symlink() or not socket_dir.is_dir() or socket_dir.stat().st_uid != os.getuid():
+            raise SetupError("Небезопасный каталог временных сокетов Playwright.")
+        socket_dir.chmod(0o700)
+        env["PWTEST_SOCKETS_DIR"] = str(socket_dir)
         trial_args = [str(node), str(cli), "--host", "127.0.0.1", "--port", str(port),
                       "--extension", "--background", "--caps", "vision,devtools",
                       "--block-service-workers", "--no-webmcp"]

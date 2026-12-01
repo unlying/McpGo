@@ -31,8 +31,10 @@ CACHE = RELEASE / "cache"
 BUILD = RELEASE / "build"
 DIST = RELEASE / "dist"
 
-NODE_VERSION = "20.20.2"
-NODE_SUMS_URL = f"https://nodejs.org/dist/v{NODE_VERSION}/SHASUMS256.txt"
+NODE_JIT_ENTITLEMENTS = {
+    "com.apple.security.cs.allow-jit": True,
+    "com.apple.security.cs.allow-unsigned-executable-memory": True,
+}
 
 PY_TAG = "20261026"
 PY_API = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/tags/" + PY_TAG
@@ -42,10 +44,12 @@ TUNNEL_VERSION = TUNNEL_RELEASE["version"]
 TUNNEL_RELEASE_URL = f"https://github.com/openai/tunnel-client/releases/download/{TUNNEL_VERSION}"
 
 ARCHITECTURES = {
-    "arm64": {"node": "arm64", "python": "aarch64", "tunnel": "arm64",
-              "swift": "arm64", "tunnel_sha": "macos_arm64_sha256"},
-    "x86_64": {"node": "x64", "python": "x86_64", "tunnel": "amd64",
-               "swift": "x86_64", "tunnel_sha": "macos_amd64_sha256"},
+    "arm64": {"node": "arm64", "node_version": "20.20.2",
+              "python": "aarch64", "tunnel": "arm64", "swift": "arm64",
+              "tunnel_sha": "macos_arm64_sha256"},
+    "x86_64": {"node": "x64", "node_version": "22.20.0",
+               "python": "x86_64", "tunnel": "amd64", "swift": "x86_64",
+               "tunnel_sha": "macos_amd64_sha256"},
 }
 
 
@@ -138,9 +142,10 @@ def fetch_text(url: str) -> str:
 
 def official_archives(arch: str) -> tuple[Path, Path, Path]:
     config = ARCHITECTURES[normalize_architecture(arch)]
-    node_basename = f"node-v{NODE_VERSION}-darwin-{config['node']}.tar.gz"
-    node_url = f"https://nodejs.org/dist/v{NODE_VERSION}/{node_basename}"
-    sums = fetch_text(NODE_SUMS_URL)
+    node_version = config["node_version"]
+    node_basename = f"node-v{node_version}-darwin-{config['node']}.tar.gz"
+    node_url = f"https://nodejs.org/dist/v{node_version}/{node_basename}"
+    sums = fetch_text(f"https://nodejs.org/dist/v{node_version}/SHASUMS256.txt")
     entries = [line.split() for line in sums.splitlines()]
     node_sha = next(items[0] for items in entries if len(items) == 2 and items[1] == node_basename)
     node = CACHE / node_basename
@@ -204,7 +209,7 @@ def unpack_binaries(node: Path, python: Path, tunnel: Path, dest: Path, arch: st
     config = ARCHITECTURES[normalize_architecture(arch)]
     with tarfile.open(node) as archive:
         members = archive.getmembers()
-        prefix = f"node-v{NODE_VERSION}-darwin-{config['node']}/"
+        prefix = f"node-v{config['node_version']}-darwin-{config['node']}/"
         for member in members:
             if member.name.rstrip("/") == prefix.rstrip("/"):
                 continue
@@ -366,9 +371,7 @@ def sign_local(app: Path, identity: str | None) -> None:
             libs.append(path)
     print("Mach-O binaries:", len(libs), flush=True)
     node_jit = BUILD / "node-jit.entitlements.plist"
-    node_jit.write_bytes(plistlib.dumps({
-        "com.apple.security.cs.allow-jit": True,
-    }))
+    node_jit.write_bytes(plistlib.dumps(NODE_JIT_ENTITLEMENTS))
     for path in libs:
         flags = ["codesign", "--force", "--sign", sign_target, "--options", "runtime"]
         if identity:

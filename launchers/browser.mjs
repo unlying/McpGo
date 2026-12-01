@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {readFileSync, lstatSync} from 'node:fs';
+import {readFileSync, lstatSync, mkdirSync, chmodSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -76,7 +76,14 @@ export function browserConfig({env=process.env,settingsDir=defaultSettingsDir,ba
     '--snapshot-mode',snapshotMode];
   // Disable Playwright MCP's server-to-client HTTP heartbeat; a missed ping must not
   // destroy the shared MCP backend session. A user override remains possible.
-  const childEnv={...env,TMPDIR:join(baseDir,'.cache/tmp/')+'/',PWTEST_SOCKETS_DIR:join(baseDir,'.s'),
+  const socketDir=join('/tmp',`mcpgo-pw-${process.getuid?.()??'user'}`);
+  try { mkdirSync(socketDir,{mode:0o700}); }
+  catch(e) { if(e?.code!=='EEXIST') throw e; }
+  const socketStat=lstatSync(socketDir);
+  if(!socketStat.isDirectory() || (typeof process.getuid==='function' && socketStat.uid!==process.getuid()))
+    throw Error('Unsafe Playwright socket directory');
+  chmodSync(socketDir,0o700);
+  const childEnv={...env,TMPDIR:join(baseDir,'.cache/tmp/')+'/',PWTEST_SOCKETS_DIR:socketDir,
     PLAYWRIGHT_MCP_PING_TIMEOUT_MS:env.PLAYWRIGHT_MCP_PING_TIMEOUT_MS??'0'};
   {
     const token=extensionToken(env,settingsDir);

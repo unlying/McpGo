@@ -13,6 +13,17 @@ class BrowserLauncherPathsTests(unittest.TestCase):
         self.assertIn("fileURLToPath(new URL('../playwright/',import.meta.url))", source)
         self.assertNotIn("new URL('../playwright/',import.meta.url).pathname", source)
 
+    def test_playwright_sockets_use_short_private_directory(self):
+        source = (ROOT / "launchers/browser.mjs").read_text()
+        self.assertIn("join('/tmp',`mcpgo-pw-${process.getuid?.()??'user'}`)", source)
+        self.assertIn("mkdirSync(socketDir,{mode:0o700})", source)
+        self.assertIn("chmodSync(socketDir,0o700)", source)
+        self.assertIn("PWTEST_SOCKETS_DIR:socketDir", source)
+        start = (ROOT / "playwright/start.sh").read_text()
+        self.assertIn('[[ -L "$SOCKET_DIR" ]]', start)
+        self.assertIn("stat -f '%u' \"$SOCKET_DIR\"", start)
+        self.assertIn('chmod 700 "$SOCKET_DIR"', start)
+
     def test_node_url_decoder_preserves_space_and_unicode(self):
         node = shutil.which("node")
         if not node:

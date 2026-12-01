@@ -1001,7 +1001,11 @@ private struct DashboardView: View {
                         }
                         DisclosureGroup("История состояния подключений") {
                             ForEach(Array((model.state?.connectionHistory ?? []).suffix(8).reversed().enumerated()),id:\.offset) { _, event in
-                                Text(Date(timeIntervalSince1970:event.at/1000).formatted() + " · " + (event.channel=="terminal" ? "Terminal" : "Playwright") + " · " + (event.reason ?? event.state))
+                                let eventDate = Date(timeIntervalSince1970: event.at / 1000)
+                                let dateText = eventDate.formatted()
+                                let channelText: String = event.channel == "terminal" ? "Terminal" : "Playwright"
+                                let reasonText: String = event.reason ?? event.state
+                                Text("\(dateText) · \(channelText) · \(reasonText)")
                                     .font(.system(size:11)).foregroundStyle(Palette.muted)
                                     .frame(maxWidth:.infinity,alignment:.leading)
                             }
